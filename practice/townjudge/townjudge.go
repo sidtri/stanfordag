@@ -3,25 +3,22 @@ package main
 import "fmt"
 
 func findJudge(n int, trust [][]int) int {
-	if len(trust) == 0 && n == 1 {
+	if n == 1 {
 		return 1
 	}
-	degreeIn := make(map[int]int)
-	degreeOut := make(map[int]int)
 
+	degree := make([]int, n+1)
 	for _, t := range trust {
-		degreeIn[t[0]] += 1
-		degreeOut[t[1]] += 1
+		degree[t[0]]--
+		degree[t[1]]++
 	}
 
-	for k, v := range degreeOut {
-		if (v == (n - 1)) && degreeIn[k] == 0 {
-			return k
+	for i := 1; i <= n; i++ {
+		if degree[i] == n-1 {
+			return i
 		}
 	}
 
-	// fmt.Println("degreein", degreeIn)
-	// fmt.Println("degreeout", degreeOut)
 	return -1
 }
 
