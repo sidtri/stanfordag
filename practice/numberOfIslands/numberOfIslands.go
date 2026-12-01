@@ -14,11 +14,7 @@ func (i Item) Position() int {
 }
 
 func (i Item) Valid() bool {
-	if i.row >= i.rows || i.col >= i.cols || i.row < 0 || i.col < 0 {
-		return false
-	}
-
-	return true
+	return i.row >= 0 && i.row < i.rows && i.col >= 0 && i.col < i.cols
 }
 
 type Queue []Item
@@ -42,48 +38,49 @@ func (q *Queue) IsEmpty() bool {
 }
 
 func numIslands(grid [][]byte) int {
-	islands := 0
+	if len(grid) == 0 || len(grid[0]) == 0 {
+		return 0
+	}
+
 	rows := len(grid)
 	cols := len(grid[0])
-	total := rows * cols
-	visited := make([]bool, total)
+	visited := make([]bool, rows*cols)
+	islands := 0
 
-	for row, data := range grid {
-		for col, d := range data {
-			position := cols*row + col
-			if visited[position] {
+	for row := 0; row < rows; row++ {
+		for col := 0; col < cols; col++ {
+			start := Item{row: row, col: col, rows: rows, cols: cols}
+			if grid[row][col] != '1' || visited[start.Position()] {
 				continue
 			}
 
-			if d == '1' {
-				islands += 1
-				q := Queue{}
-				i := Item{row, col, rows, cols}
-				if !visited[i.Position()] && i.Valid() {
-					q.Enqueue(Item{row: row, col: col})
+			islands++
+			q := Queue{}
+			visited[start.Position()] = true
+			q.Enqueue(start)
+
+			for !q.IsEmpty() {
+				item, _ := q.Dequeue()
+
+				surroundings := []Item{
+					{item.row, item.col + 1, rows, cols},
+					{item.row, item.col - 1, rows, cols},
+					{item.row + 1, item.col, rows, cols},
+					{item.row - 1, item.col, rows, cols},
 				}
-				for !q.IsEmpty() {
-					item, exists := q.Dequeue()
-					if visited[item.Position()] {
+
+				for _, sItem := range surroundings {
+					if !sItem.Valid() {
 						continue
-					} else {
-						visited[item.Position()] = true
 					}
-
-					if exists {
-						surroundings := []Item{
-							{item.row, item.col + 1, rows, cols},
-							{item.row, item.col - 1, rows, cols},
-							{item.row + 1, item.col, rows, cols},
-							{item.row - 1, item.col, rows, cols},
-						}
-
-						for _, sItem := range surroundings {
-							if sItem.Valid() && grid[sItem.row][sItem.col] == '1' && !visited[sItem.Position()] {
-								q.Enqueue(sItem)
-							}
-						}
+					if grid[sItem.row][sItem.col] != '1' {
+						continue
 					}
+					if visited[sItem.Position()] {
+						continue
+					}
+					visited[sItem.Position()] = true
+					q.Enqueue(sItem)
 				}
 			}
 		}
