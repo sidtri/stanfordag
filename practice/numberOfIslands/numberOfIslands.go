@@ -2,30 +2,29 @@ package main
 
 import "fmt"
 
-type Item struct {
-	row  int
-	col  int
-	rows int
-	cols int
+type Cell struct {
+	row int
+	col int
 }
 
-func (i Item) Position() int {
-	return i.cols*i.row + i.col
+func (i Cell) Neighbours() [4]Cell {
+	return [4]Cell{
+		{i.row, i.col + 1},
+		{i.row, i.col - 1},
+		{i.row + 1, i.col},
+		{i.row - 1, i.col},
+	}
 }
 
-func (i Item) Valid() bool {
-	return i.row >= 0 && i.row < i.rows && i.col >= 0 && i.col < i.cols
-}
+type Queue []Cell
 
-type Queue []Item
-
-func (q *Queue) Enqueue(item Item) {
+func (q *Queue) Enqueue(item Cell) {
 	*q = append(*q, item)
 }
 
-func (q *Queue) Dequeue() (Item, bool) {
+func (q *Queue) Dequeue() (Cell, bool) {
 	if len(*q) == 0 {
-		return Item{}, false
+		return Cell{}, false
 	}
 	item := (*q)[0]
 	// (*q)[0] = 0
@@ -42,45 +41,40 @@ func numIslands(grid [][]byte) int {
 		return 0
 	}
 
+	islands := 0
 	rows := len(grid)
 	cols := len(grid[0])
-	visited := make([]bool, rows*cols)
-	islands := 0
+	visited := make([][]bool, rows)
+	for i := range visited {
+		visited[i] = make([]bool, cols)
+	}
+	inBound := func(cell Cell) bool {
+		return cell.row < rows && cell.col < cols && cell.row >= 0 && cell.col >= 0
+	}
 
-	for row := 0; row < rows; row++ {
-		for col := 0; col < cols; col++ {
-			start := Item{row: row, col: col, rows: rows, cols: cols}
-			if grid[row][col] != '1' || visited[start.Position()] {
+	for row, data := range grid {
+		for col, d := range data {
+			if visited[row][col] {
 				continue
 			}
 
-			islands++
-			q := Queue{}
-			visited[start.Position()] = true
-			q.Enqueue(start)
-
-			for !q.IsEmpty() {
-				item, _ := q.Dequeue()
-
-				surroundings := []Item{
-					{item.row, item.col + 1, rows, cols},
-					{item.row, item.col - 1, rows, cols},
-					{item.row + 1, item.col, rows, cols},
-					{item.row - 1, item.col, rows, cols},
+			if d == '1' {
+				q := Queue{}
+				i := Cell{row, col}
+				if !visited[row][col] && inBound(i) {
+					q.Enqueue(i)
+					visited[row][col] = true
+					islands += 1
 				}
+				for !q.IsEmpty() {
+					item, _ := q.Dequeue()
 
-				for _, sItem := range surroundings {
-					if !sItem.Valid() {
-						continue
+					for _, sCell := range item.Neighbours() {
+						if inBound(sCell) && !visited[sCell.row][sCell.col] && grid[sCell.row][sCell.col] == '1' {
+							q.Enqueue(sCell)
+							visited[sCell.row][sCell.col] = true
+						}
 					}
-					if grid[sItem.row][sItem.col] != '1' {
-						continue
-					}
-					if visited[sItem.Position()] {
-						continue
-					}
-					visited[sItem.Position()] = true
-					q.Enqueue(sItem)
 				}
 			}
 		}
